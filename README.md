@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+This project is an OpenClaw control panel prototype built with Next.js.
+
+## Agents V1
+
+The current implementation focuses on one slice only:
+
+- agent list
+- agent overview
+- agent config
+- agent files
+
+Data access is intentionally routed through internal `/api/openclaw/*` endpoints so the UI can run in two modes:
+
+- `mock` for local development on macOS
+- `gateway` when deployed next to OpenClaw on the Ubuntu host
+
+## Environment
+
+Copy `.env.example` and choose a mode:
+
+```bash
+OPENCLAW_DATA_MODE=mock
+```
+
+When you deploy the panel on the same Ubuntu machine as OpenClaw, switch to:
+
+```bash
+OPENCLAW_DATA_MODE=gateway
+OPENCLAW_GATEWAY_URL=ws://127.0.0.1:3000/ws
+OPENCLAW_GATEWAY_TOKEN=your-token
+OPENCLAW_GATEWAY_CONNECT_TIMEOUT_MS=2000
+OPENCLAW_GATEWAY_READINESS_TIMEOUT_MS=4000
+```
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies and start the dev server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000/agents](http://localhost:3000/agents).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To verify the real gateway wiring on Ubuntu before using the UI, call:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+curl http://localhost:3000/api/openclaw/health
+```
 
-## Learn More
+The response tells you whether the panel is in `mock` or `gateway` mode, whether the
+gateway handshake completed, and whether the required RPC capabilities are available.
 
-To learn more about Next.js, take a look at the following resources:
+## Verification
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm test
+pnpm build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Notes
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `mock` mode uses an in-memory store, so changes reset when the dev server restarts.
+- `gateway` mode is prepared for the Ubuntu deployment target, but it has not been end-to-end verified from this macOS development machine.

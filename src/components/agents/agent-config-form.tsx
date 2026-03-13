@@ -3,10 +3,15 @@
 import Link from "next/link";
 import { startTransition, useEffect, useState } from "react";
 
-import type { AgentDetail } from "@/lib/openclaw/types";
+import type { AgentDetail, DefaultPolicyWorkspace } from "@/lib/openclaw/types";
 
 type AgentDetailResponse = {
   detail?: AgentDetail;
+  error?: string;
+};
+
+type DefaultPolicyResponse = {
+  workspace?: DefaultPolicyWorkspace;
   error?: string;
 };
 
@@ -16,6 +21,8 @@ export function AgentConfigForm({ agentId }: { agentId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
+  const [defaultWorkspace, setDefaultWorkspace] =
+    useState<DefaultPolicyWorkspace | null>(null);
   const [form, setForm] = useState({
     name: "",
     workspace: "",
@@ -35,24 +42,38 @@ export function AgentConfigForm({ agentId }: { agentId: string }) {
       setError(null);
       setNotice(null);
       try {
-        const response = await fetch(`/api/openclaw/agents/${agentId}`, {
-          cache: "no-store",
-        });
-        const payload = (await response.json()) as AgentDetailResponse;
-        if (!response.ok || !payload.detail) {
-          throw new Error(payload.error ?? "Failed to load config.");
+        const [detailResponse, defaultsResponse] = await Promise.all([
+          fetch(`/api/openclaw/agents/${agentId}`, {
+            cache: "no-store",
+          }),
+          fetch("/api/openclaw/models/defaults", {
+            cache: "no-store",
+          }),
+        ]);
+        const detailPayload = (await detailResponse.json()) as AgentDetailResponse;
+        const defaultsPayload =
+          (await defaultsResponse.json()) as DefaultPolicyResponse;
+
+        if (!detailResponse.ok || !detailPayload.detail) {
+          throw new Error(detailPayload.error ?? "Failed to load config.");
+        }
+        if (!defaultsResponse.ok || !defaultsPayload.workspace) {
+          throw new Error(
+            defaultsPayload.error ?? "Failed to load available model options.",
+          );
         }
         if (!cancelled) {
           const nextForm = {
-            name: payload.detail.config.name ?? "",
-            workspace: payload.detail.config.workspaceIsOverride
-              ? (payload.detail.config.workspace ?? "")
+            name: detailPayload.detail.config.name ?? "",
+            workspace: detailPayload.detail.config.workspaceIsOverride
+              ? (detailPayload.detail.config.workspace ?? "")
               : "",
-            model: payload.detail.config.modelIsOverride
-              ? (payload.detail.config.model ?? "")
+            model: detailPayload.detail.config.modelIsOverride
+              ? (detailPayload.detail.config.model ?? "")
               : "",
           };
-          setDetail(payload.detail);
+          setDetail(detailPayload.detail);
+          setDefaultWorkspace(defaultsPayload.workspace);
           setForm(nextForm);
           setInitialForm(nextForm);
         }
@@ -237,7 +258,7 @@ export function AgentConfigForm({ agentId }: { agentId: string }) {
             <span className="text-sm font-medium text-slate-700">
               Model override
             </span>
-            <input
+            <select
               value={form.model}
               onChange={(event) =>
                 setForm((current) => ({
@@ -246,10 +267,20 @@ export function AgentConfigForm({ agentId }: { agentId: string }) {
                 }))
               }
               className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-slate-300 focus:bg-white"
-              placeholder={detail?.config.model ?? ""}
-            />
+            >
+              <option value="">
+                {defaultWorkspace?.primary
+                  ? `Use global default (${defaultWorkspace.primary})`
+                  : "Use global default"}
+              </option>
+              {defaultWorkspace?.options.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label} ({option.providerId})
+                </option>
+              ))}
+            </select>
             <span className="text-xs text-slate-500">
-              Leave blank to inherit the default agent model. Current effective
+              Leave blank to inherit the global default model. Current effective
               model: {detail?.config.model ?? "not configured"}.
             </span>
           </label>

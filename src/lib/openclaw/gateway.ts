@@ -8,6 +8,14 @@ import {
   patchAgentConfig,
   pickAgentPatch,
 } from "./config";
+import {
+  getAssignmentWorkspace,
+  getDefaultPolicyWorkspace,
+  patchAgentModelAssignment,
+  patchDefaultModelPolicy,
+  patchModelPoolSelection,
+} from "./models";
+import { patchProviderConfig, pickProviderPatch } from "./providers";
 import { getAgentRuntimeSummary } from "./runtime";
 import type {
   AgentDetail,
@@ -583,6 +591,90 @@ export async function updateGatewayAgentConfig(
     });
 
     return getGatewayAgentDetail(agentId);
+  });
+}
+
+export async function updateGatewayProviderConfig(
+  providerId: string,
+  input: Record<string, unknown>,
+) {
+  return withGatewaySession(async (session) => {
+    const snapshot = await session.request<GatewayConfigSnapshot>(
+      "config.get",
+      {},
+    );
+    const nextConfig = patchProviderConfig(
+      snapshot.config,
+      providerId,
+      pickProviderPatch(input),
+    );
+
+    await session.request("config.set", {
+      raw: JSON.stringify(nextConfig, null, 2),
+      baseHash: snapshot.hash,
+    });
+
+    return nextConfig;
+  });
+}
+
+export async function updateGatewayModelPoolSelection(input: {
+  modelId: string;
+  selected: boolean;
+}) {
+  return withGatewaySession(async (session) => {
+    const snapshot = await session.request<GatewayConfigSnapshot>(
+      "config.get",
+      {},
+    );
+    const nextConfig = patchModelPoolSelection(snapshot.config, input);
+
+    await session.request("config.set", {
+      raw: JSON.stringify(nextConfig, null, 2),
+      baseHash: snapshot.hash,
+    });
+
+    return nextConfig;
+  });
+}
+
+export async function updateGatewayDefaultModelPolicy(input: {
+  primary: string | null;
+  fallbacks: string[];
+}) {
+  return withGatewaySession(async (session) => {
+    const snapshot = await session.request<GatewayConfigSnapshot>(
+      "config.get",
+      {},
+    );
+    const nextConfig = patchDefaultModelPolicy(snapshot.config, input);
+
+    await session.request("config.set", {
+      raw: JSON.stringify(nextConfig, null, 2),
+      baseHash: snapshot.hash,
+    });
+
+    return getDefaultPolicyWorkspace(nextConfig);
+  });
+}
+
+export async function updateGatewayAgentModelAssignment(input: {
+  agentId: string;
+  model: string | null;
+}) {
+  return withGatewaySession(async (session) => {
+    const snapshot = await session.request<GatewayConfigSnapshot>(
+      "config.get",
+      {},
+    );
+    const nextConfig = patchAgentModelAssignment(snapshot.config, input);
+
+    await session.request("config.set", {
+      raw: JSON.stringify(nextConfig, null, 2),
+      baseHash: snapshot.hash,
+    });
+
+    return getAssignmentWorkspace(nextConfig);
   });
 }
 

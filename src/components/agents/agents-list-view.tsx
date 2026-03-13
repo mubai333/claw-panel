@@ -65,14 +65,6 @@ export function AgentsListView() {
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">
               Agents V1
             </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">
-              Agent operations, without the Control UI sprawl
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
-              This view stays focused on the four confirmed jobs: browse agents,
-              inspect an overview, edit high-frequency config, and manage core
-              workspace files.
-            </p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
             Data mode:{" "}

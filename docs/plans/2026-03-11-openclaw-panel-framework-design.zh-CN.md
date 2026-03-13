@@ -64,17 +64,51 @@
 - `Automation`
 - `Settings`
 
-### 二级 / 嵌套结构
+### 一级框架壳子
+
+一级导航必须是整个产品共享的全局框架，而不是某个域页面里的局部组件。
+
+全局壳子应当固定承载：
+
+- 产品标识
+- 一级导航
+- 当前连接状态 / 模式
+- 用户入口或面板设置入口
+
+这意味着：
+
+- `Agents` 和 `Models` 是并列一级入口
+- 一级导航不能嵌在 `Agents` 的 sidebar 里
+- 进入任意一级模块后，一级导航都应保持位置与样式一致
+
+### 二级 / 域内结构
 
 - `Agents`
   - `Agent List`
   - `Create Agent`
+  - `Agent Templates`（后续可选）
   - `Agent Detail`
-    - `Overview`
-    - `Config`
-    - `Files`
-    - `Skills`
-    - `Automation`
+
+- `Models`
+  - `Provider Setup`
+  - `Model Pool`
+  - `Default Policy`
+  - `Assignment View`
+
+- `Skills`
+  - `Skill Library`
+  - `Installed / Enabled`
+  - `Bindings`
+
+- `Channels`
+  - `Channel Status`
+  - `Channel Setup`
+  - `Accounts`
+
+- `Automation`
+  - `Job List`
+  - `Create / Edit`
+  - `Run History`
 
 - `Settings`
   - `Global Defaults`
@@ -86,6 +120,38 @@
     - `Debug`
     - `Logs`
     - `Raw Config`
+
+### 三级 / 对象详情结构
+
+只有进入某个具体对象后，才出现对象详情级导航。
+
+- `Agent Detail`
+  - `Overview`
+  - `Config`
+  - `Files`
+  - `Skills`
+  - `Automation`
+
+这里的 `Overview / Config / Files` 不应该和一级导航并排竞争，它们只属于某个 agent 详情页。
+
+### 页面层级规则
+
+为避免界面混乱，必须遵守以下规则：
+
+1. 一级导航负责切换产品主任务域，例如 `Agents`、`Models`
+2. 二级导航负责切换该任务域内部的工作区
+3. 三级导航只用于具体对象详情页，例如某个 agent 的 tabs
+4. 任意一层都不能混入更高层或更低层的职责
+
+一个典型例子：
+
+- `Agents` 是一级
+- `Agent List` 是二级
+- `Main Assistant > Files` 是三级
+
+而不是：
+
+- 在 `Agents` sidebar 里同时放一级导航、agent 列表和 agent 详情 tabs
 
 ## 框架图
 
@@ -139,6 +205,28 @@ flowchart TB
 ```
 
 ## 导航判断
+
+### 为什么当前实现会显得混乱
+
+如果把 `Agents` 域 sidebar 同时承担下面三件事，界面就会混层：
+
+- 全局一级导航
+- agent 列表这样的二级导航
+- 当前 agent 的局部上下文
+
+这样用户会分不清自己是在切换“模块”，还是在切换“某个 agent”，还是在切换“某个 agent 的 tab”。
+
+所以框架上应该先拆成：
+
+- 全局 App Shell
+- `Agents` Section Shell
+- `Agent Detail` Shell
+
+`Models` 也一样：
+
+- 全局 App Shell
+- `Models` Section Shell
+- 具体功能页内容
 
 ### 为什么这些适合作为一级导航
 

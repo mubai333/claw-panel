@@ -9,7 +9,26 @@ import {
   listGatewayAgents,
   saveGatewayAgentFile,
   updateGatewayAgentConfig,
+  updateGatewayAgentModelAssignment,
+  updateGatewayDefaultModelPolicy,
+  updateGatewayModelPoolSelection,
+  updateGatewayProviderConfig,
 } from "./gateway";
+import {
+  getAssignmentWorkspace,
+  getDefaultPolicyWorkspace,
+  getModelPoolWorkspace,
+  getModelsOverview,
+  patchAgentModelAssignment,
+  patchDefaultModelPolicy,
+  patchModelPoolSelection,
+} from "./models";
+import {
+  getProviderSummary,
+  getProvidersOverview,
+  patchProviderConfig,
+  pickProviderPatch,
+} from "./providers";
 import {
   getMockAgentDetail,
   getMockAgentFile,
@@ -18,6 +37,7 @@ import {
   listMockAgentFiles,
   listMockAgents,
   saveMockAgentFile,
+  updateMockConfig,
   updateMockAgentConfig,
 } from "./mock-store";
 import type { OpenClawHealth } from "./types";
@@ -78,6 +98,93 @@ export async function getConfigSnapshot() {
   return resolveOpenClawMode() === "gateway"
     ? getGatewayConfigSnapshot()
     : getMockConfigSnapshot();
+}
+
+export async function getModelsOverviewData() {
+  const snapshot = await getConfigSnapshot();
+  return getModelsOverview(snapshot.config);
+}
+
+export async function getModelPoolWorkspaceData() {
+  const snapshot = await getConfigSnapshot();
+  return getModelPoolWorkspace(snapshot.config);
+}
+
+export async function getDefaultPolicyWorkspaceData() {
+  const snapshot = await getConfigSnapshot();
+  return getDefaultPolicyWorkspace(snapshot.config);
+}
+
+export async function getAssignmentWorkspaceData() {
+  const snapshot = await getConfigSnapshot();
+  return getAssignmentWorkspace(snapshot.config);
+}
+
+export async function getProvidersOverviewData() {
+  const snapshot = await getConfigSnapshot();
+  return getProvidersOverview(snapshot.config);
+}
+
+export async function updateProviderConfig(
+  providerId: string,
+  input: Record<string, unknown>,
+) {
+  if (resolveOpenClawMode() === "gateway") {
+    const config = await updateGatewayProviderConfig(providerId, input);
+    return getProviderSummary(config, providerId);
+  }
+
+  const snapshot = getMockConfigSnapshot();
+  const nextConfig = patchProviderConfig(
+    snapshot.config,
+    providerId,
+    pickProviderPatch(input),
+  );
+  updateMockConfig(nextConfig);
+  return getProviderSummary(nextConfig, providerId);
+}
+
+export async function updateModelPoolSelection(input: {
+  modelId: string;
+  selected: boolean;
+}) {
+  if (resolveOpenClawMode() === "gateway") {
+    const config = await updateGatewayModelPoolSelection(input);
+    return getModelPoolWorkspace(config);
+  }
+
+  const snapshot = getMockConfigSnapshot();
+  const nextConfig = patchModelPoolSelection(snapshot.config, input);
+  updateMockConfig(nextConfig);
+  return getModelPoolWorkspace(nextConfig);
+}
+
+export async function updateDefaultModelPolicy(input: {
+  primary: string | null;
+  fallbacks: string[];
+}) {
+  if (resolveOpenClawMode() === "gateway") {
+    return updateGatewayDefaultModelPolicy(input);
+  }
+
+  const snapshot = getMockConfigSnapshot();
+  const nextConfig = patchDefaultModelPolicy(snapshot.config, input);
+  updateMockConfig(nextConfig);
+  return getDefaultPolicyWorkspace(nextConfig);
+}
+
+export async function updateAgentModelAssignment(input: {
+  agentId: string;
+  model: string | null;
+}) {
+  if (resolveOpenClawMode() === "gateway") {
+    return updateGatewayAgentModelAssignment(input);
+  }
+
+  const snapshot = getMockConfigSnapshot();
+  const nextConfig = patchAgentModelAssignment(snapshot.config, input);
+  updateMockConfig(nextConfig);
+  return getAssignmentWorkspace(nextConfig);
 }
 
 export async function updateAgentConfig(

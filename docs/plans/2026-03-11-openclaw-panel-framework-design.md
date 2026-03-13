@@ -64,17 +64,52 @@ This is the main architectural difference from Control UI.
 - `Automation`
 - `Settings`
 
-### Secondary / nested structure
+### Global shell
+
+Primary navigation must live in a product-wide shell, not inside the local sidebar
+of a single domain page.
+
+The global shell should consistently contain:
+
+- product identity
+- primary navigation
+- current connection / mode status
+- user entry point or panel settings entry
+
+This means:
+
+- `Agents` and `Models` are peer top-level destinations
+- primary navigation must not be embedded inside the `Agents` sidebar
+- the same primary shell should remain visible across every top-level module
+
+### Secondary / section structure
 
 - `Agents`
   - `Agent List`
   - `Create Agent`
+  - `Agent Templates` (optional later)
   - `Agent Detail`
-    - `Overview`
-    - `Config`
-    - `Files`
-    - `Skills`
-    - `Automation`
+
+- `Models`
+  - `Provider Setup`
+  - `Model Pool`
+  - `Default Policy`
+  - `Assignment View`
+
+- `Skills`
+  - `Skill Library`
+  - `Installed / Enabled`
+  - `Bindings`
+
+- `Channels`
+  - `Channel Status`
+  - `Channel Setup`
+  - `Accounts`
+
+- `Automation`
+  - `Job List`
+  - `Create / Edit`
+  - `Run History`
 
 - `Settings`
   - `Global Defaults`
@@ -86,6 +121,42 @@ This is the main architectural difference from Control UI.
     - `Debug`
     - `Logs`
     - `Raw Config`
+
+### Tertiary / object detail structure
+
+Object-detail navigation should only appear once the user is inside a concrete
+object.
+
+- `Agent Detail`
+  - `Overview`
+  - `Config`
+  - `Files`
+  - `Skills`
+  - `Automation`
+
+`Overview / Config / Files` should not compete with the top-level navigation.
+They belong only to a specific agent detail context.
+
+### Page hierarchy rules
+
+To keep the UI understandable, these rules should be explicit:
+
+1. Primary navigation switches between product task domains such as `Agents`
+   and `Models`
+2. Secondary navigation switches work areas inside the selected domain
+3. Tertiary navigation is reserved for detail views of a concrete object
+4. One layer must not absorb responsibilities from the other layers
+
+A correct example:
+
+- `Agents` is primary
+- `Agent List` is secondary
+- `Main Assistant > Files` is tertiary
+
+An incorrect example:
+
+- one `Agents` sidebar containing primary navigation, the agent list, and the
+  current agent detail tabs at the same time
 
 ## Framework Diagram
 
@@ -139,6 +210,33 @@ flowchart TB
 ```
 
 ## Navigation Decisions
+
+### Why the current implementation feels messy
+
+The UI becomes confusing when the `Agents` sidebar tries to do all of these at
+once:
+
+- hold the global primary navigation
+- act as the agent list and local section navigation
+- imply current object context
+
+That blurs the distinction between:
+
+- switching modules
+- switching agents
+- switching tabs within a specific agent
+
+So the framework should first be split into:
+
+- a global app shell
+- an `Agents` section shell
+- an `Agent Detail` shell
+
+`Models` should follow the same pattern:
+
+- a global app shell
+- a `Models` section shell
+- the selected models work area
 
 ### Why these are primary navigation items
 

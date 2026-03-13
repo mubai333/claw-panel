@@ -3,14 +3,31 @@ type AgentConfigEntry = {
   [key: string]: unknown;
 };
 
+type OpenClawModelPoolEntry =
+  | string
+  | {
+      id?: unknown;
+      model?: unknown;
+      label?: unknown;
+      name?: unknown;
+      provider?: unknown;
+      providerId?: unknown;
+      [key: string]: unknown;
+    };
+
 export type OpenClawConfig = {
   agents?: {
     list?: AgentConfigEntry[];
     defaults?: {
       workspace?: string;
       model?: unknown;
+      models?: OpenClawModelPoolEntry[];
       [key: string]: unknown;
     };
+    [key: string]: unknown;
+  };
+  models?: {
+    providers?: Record<string, Record<string, unknown>>;
     [key: string]: unknown;
   };
   [key: string]: unknown;

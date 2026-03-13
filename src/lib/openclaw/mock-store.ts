@@ -24,10 +24,29 @@ type MockState = {
 const initialState: MockState = {
   defaultId: "main",
   config: {
+    models: {
+      providers: {
+        openai: {
+          apiKey: "sk-openai-mock",
+          baseUrl: "https://api.openai.com/v1",
+        },
+        anthropic: {
+          baseUrl: "https://api.anthropic.com",
+        },
+      },
+    },
     agents: {
       defaults: {
         workspace: "/srv/openclaw/agents/default",
-        model: "openai/gpt-4.1-mini",
+        model: {
+          primary: "openai/gpt-4.1-mini",
+          fallbacks: ["anthropic/claude-sonnet-4-5"],
+        },
+        models: [
+          "openai/gpt-4.1-mini",
+          "openai/gpt-4.1",
+          "anthropic/claude-sonnet-4-5",
+        ],
       },
       list: [
         {
@@ -145,6 +164,15 @@ export function getMockConfigSnapshot(): ConfigSnapshot {
     valid: true,
     issues: [],
   };
+}
+
+export function updateMockConfig(nextConfig: OpenClawConfig) {
+  state = {
+    ...state,
+    config: nextConfig,
+  };
+
+  return getMockConfigSnapshot();
 }
 
 export function getMockAgentIdentity(agentId: string): AgentIdentity | null {

@@ -68,6 +68,93 @@ export type ConfigSnapshot = {
   issues: unknown[];
 };
 
+export type AgentModelUsage = {
+  id: string;
+  name: string;
+  effectiveModel: string | null;
+  source: "override" | "default" | "none";
+};
+
+export type ModelPoolEntry = {
+  id: string;
+  label: string;
+  providerId: string;
+  source: "configured" | "inferred";
+  isDefaultPrimary: boolean;
+  isDefaultFallback: boolean;
+  usedByAgents: string[];
+};
+
+export type ModelProviderSummary = {
+  id: string;
+  modelCount: number;
+};
+
+export type OpenClawProviderSummary = {
+  id: string;
+  name: string;
+  supportLevel: "full" | "advanced" | "planned";
+  status: "configured" | "incomplete" | "not_configured" | "coming_soon";
+  apiKeyConfigured: boolean;
+  baseUrl: string | null;
+  defaultBaseUrl: string | null;
+};
+
+export type ModelsOverview = {
+  defaults: {
+    primary: string | null;
+    fallbacks: string[];
+  };
+  pool: ModelPoolEntry[];
+  providers: ModelProviderSummary[];
+  agents: AgentModelUsage[];
+};
+
+export type ModelPoolCandidate = {
+  id: string;
+  label: string;
+  selected: boolean;
+};
+
+export type ModelPoolProviderWorkspace = {
+  id: string;
+  name: string;
+  configured: boolean;
+  candidates: ModelPoolCandidate[];
+};
+
+export type ModelPoolWorkspace = {
+  providers: ModelPoolProviderWorkspace[];
+  selectedCount: number;
+};
+
+export type DefaultPolicyOption = {
+  id: string;
+  label: string;
+  providerId: string;
+  selectedAsPrimary: boolean;
+  selectedAsFallback: boolean;
+};
+
+export type DefaultPolicyWorkspace = {
+  primary: string | null;
+  fallbacks: string[];
+  options: DefaultPolicyOption[];
+};
+
+export type AgentAssignmentRow = {
+  id: string;
+  name: string;
+  configuredModel: string | null;
+  effectiveModel: string | null;
+  usesDefault: boolean;
+};
+
+export type AssignmentWorkspace = {
+  options: DefaultPolicyOption[];
+  agents: AgentAssignmentRow[];
+};
+
 export type OpenClawCapabilities = {
   health: boolean;
   status: boolean;
